@@ -82,6 +82,40 @@ dedicated conjugate-multiply vector op is the fingerprint of a **digital matched
 receiver** (OFDM/QAM), not of a generic DSP — it is what you build pilot correlation,
 channel estimation, carrier/phase derotation, and equalisation out of.
 
+### Cross-check on Goggles N3
+
+[MangoLambda's N3 measurements](https://github.com/MangoLambda/xc-dsp-toolbox/blob/168fdb5bdfa47b044ca59e036aa7164e3c58f459/findings/n3/RECEIVER.md)
+give two useful test cases for a simulator. They apply to Goggles N3 on firmware
+`01.00.0900`. They leave the Goggles 3 shift values unverified.
+
+For inputs `a + jb` and `c + jd`, take the low 16 bits after each arithmetic shift.
+
+```
+real = (a*c + b*d) >> shift
+imag = (b*c - a*d) >> shift
+```
+
+The 20 conjugate-multiply trials matched a shift of 16 at `vps0 = 0`. A separate
+product probe tested five settings with 12 [scale trials](https://github.com/MangoLambda/xc-dsp-toolbox/blob/168fdb5bdfa47b044ca59e036aa7164e3c58f459/findings/n3/receiver-trials.jsonl)
+each.
+
+| N3 `vps0` | 0 | 2 | 5 | 9 | 14 |
+|---|---:|---:|---:|---:|---:|
+| Matching shift | 16 | 15 | 12 | 10 | 5 |
+
+At setting 0, all 384 shifted components in the 12 scale trials fit in a
+signed 16-bit word. Those trials alone cannot distinguish clipping from
+wrapping. The examples below use the same file, with the real component
+in the low half.
+
+- **Conjugation and rounding.** In the first `conjugate` row, word 2 (zero-based),
+  `00030004` and `7FFF0010` yield `FFFE0001` at setting 0. The imaginary
+  numerator is −131020. An arithmetic shift gives −2, whereas truncation toward
+  zero gives −1.
+- **Overflow.** In the first `scale` row at setting 5, word 0, `7FFF8000` and
+  `7FFE0001` yield `FFF7FFE0`. The shifted components are 262112 and 262135.
+  Saturating both to signed 16 bits would give `7FFF7FFF`.
+
 ## The demod kernel, end to end
 
 The demodulator's inner loop has a very recognisable streaming-correlator shape:
