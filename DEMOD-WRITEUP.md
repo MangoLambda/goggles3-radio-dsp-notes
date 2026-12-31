@@ -103,7 +103,10 @@ each.
 |---|---:|---:|---:|---:|---:|
 | Matching shift | 16 | 15 | 12 | 10 | 5 |
 
-The examples below use the same file, with the real component in the low half.
+At setting 0, all 384 shifted components in the 12 scale trials fit in a
+signed 16-bit word. Those trials alone cannot distinguish clipping from
+wrapping. The examples below use the same file, with the real component
+in the low half.
 
 - **Conjugation and rounding.** In the first `conjugate` row, word 2 (zero-based),
   `00030004` and `7FFF0010` yield `FFFE0001` at setting 0. The imaginary
